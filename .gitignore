@@ -1,0 +1,8 @@
+venv/
+outputs/
+__pycache__/
+*.pyc
+*.tif
+*.pdf
+*.html
+.env
