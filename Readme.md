@@ -17,8 +17,8 @@ Draw a bounding box on the map to instantly retrieve and visualize:
 ## Installation
 
 ```bash
-git clone https://github.com/yourusername/coastal-risk-reporter.git
-cd coastal-risk-reporter
+git clone https://github.com/salvatoremellino81/marine-env-reporter.git
+cd marine-env-reporter
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
