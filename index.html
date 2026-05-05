@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Coastal Risk Reporter</title>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+        #map { height: 100vh; }
+        #panel {
+            position: absolute; top: 10px; right: 10px; z-index: 1000;
+            background: white; padding: 15px; border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3); width: 230px;
+        }
+        h3 { margin: 0 0 10px; font-size: 15px; color: #2c7bb6; }
+        p { font-size: 13px; color: #555; margin: 0 0 10px; }
+        label { font-size: 12px; color: #555; }
+        select {
+            width: 100%; padding: 6px; margin: 4px 0 10px;
+            border: 1px solid #ccc; border-radius: 4px; font-size: 13px;
+        }
+        button {
+            width: 100%; padding: 10px; background: #2c7bb6;
+            color: white; border: none; border-radius: 5px;
+            cursor: pointer; font-size: 14px;
+        }
+        button:hover { background: #1a5a8a; }
+        #status { margin-top: 10px; font-size: 13px; color: #555; line-height: 1.8; }
+        #status a { color: #2c7bb6; text-decoration: none; font-weight: bold; }
+        #status a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+    <h3>Coastal Risk Reporter</h3>
+    <p>Draw a rectangle on the map, then click Analyze.</p>
+    <label>Isobath interval</label>
+    <select id="contour_interval">
+        <option value="10">Every 10 m</option>
+        <option value="25">Every 25 m</option>
+        <option value="50" selected>Every 50 m</option>
+        <option value="100">Every 100 m</option>
+    </select>
+    <button onclick="analyze()">Analyze</button>
+    <div id="status"></div>
+</div>
+<script>
+    const map = L.map('map').setView([40.6, 14.4], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    const drawnItems = new L.FeatureGroup();
+    map.addLayer(drawnItems);
+
+    const drawControl = new L.Control.Draw({
+        draw: { rectangle: true, polygon: false, circle: false, marker: false, polyline: false, circlemarker: false },
+        edit: { featureGroup: drawnItems }
+    });
+    map.addControl(drawControl);
+
+    let bbox = null;
+
+    map.on(L.Draw.Event.CREATED, function(e) {
+        drawnItems.clearLayers();
+        drawnItems.addLayer(e.layer);
+        const b = e.layer.getBounds();
+        bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+        document.getElementById('status').innerText = 'Area selected. Click Analyze.';
+    });
+
+    function analyze() {
+        if (!bbox) { document.getElementById('status').innerText = 'Draw an area first.'; return; }
+        const interval = document.getElementById('contour_interval').value;
+        document.getElementById('status').style.color = '#2c7bb6';
+        document.getElementById('status').innerHTML = '⏳ Analyzing... please wait.';
+        fetch('/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ bbox: bbox, contour_interval: interval })
+        })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('status').style.color = '#555';
+            document.getElementById('status').innerHTML = `
+                <b>Depth statistics:</b><br>
+                Min: ${data.stats.min} m<br>
+                Max: ${data.stats.max} m<br>
+                Mean: ${data.stats.mean} m<br><br>
+                <a href="${data.url}" target="_blank">🗺️ Open map</a><br>
+                <a href="${data.report_url}" target="_blank">📄 Download PDF report</a>
+            `;
+        });
+    }
+</script>
+</body>
+</html>
