@@ -1,4 +1,4 @@
-# Coastal Risk Reporter
+# Marine Environmental Reporter
 
 A web tool for rapid marine environmental analysis using open European data.
 
